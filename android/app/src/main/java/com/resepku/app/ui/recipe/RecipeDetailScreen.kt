@@ -5,6 +5,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Public
@@ -36,14 +37,57 @@ fun RecipeDetailScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val recipe = uiState.selectedRecipe
+    val snackbarHostState = remember { SnackbarHostState() }
+    var showDeleteDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(recipeId) {
+        viewModel.resetDeleteState()
         viewModel.loadRecipeDetail(recipeId)
     }
 
+    LaunchedEffect(uiState.isDeleteSuccess) {
+        if (uiState.isDeleteSuccess) {
+            viewModel.resetDeleteState()
+            onBack()
+        }
+    }
+
+    LaunchedEffect(uiState.actionMessage) {
+        val msg = uiState.actionMessage
+        if (!uiState.isDeleteSuccess && !msg.isNullOrBlank()) {
+            snackbarHostState.showSnackbar(msg)
+            viewModel.clearActionMessage()
+        }
+    }
+
     val isOwner = recipe != null && currentUserId != null && recipe.userId == currentUserId
+    val canDelete = isOwner || isAdmin
+
+    if (showDeleteDialog && recipe != null) {
+        AlertDialog(
+            onDismissRequest = { showDeleteDialog = false },
+            title = { Text("Hapus Resep") },
+            text = { Text("Yakin ingin menghapus resep \"${recipe.judul}\"?") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showDeleteDialog = false
+                        viewModel.deleteRecipe(recipeId)
+                    }
+                ) {
+                    Text("Hapus", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteDialog = false }) {
+                    Text("Batal")
+                }
+            }
+        )
+    }
 
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
                 title = { Text("Detail Resep") },
@@ -56,6 +100,11 @@ fun RecipeDetailScreen(
                     if (isOwner) {
                         IconButton(onClick = { onEditRecipe(recipeId) }) {
                             Icon(Icons.Default.Edit, contentDescription = "Ubah Resep")
+                        }
+                    }
+                    if (canDelete) {
+                        IconButton(onClick = { showDeleteDialog = true }) {
+                            Icon(Icons.Default.Delete, contentDescription = "Hapus Resep")
                         }
                     }
                 },
