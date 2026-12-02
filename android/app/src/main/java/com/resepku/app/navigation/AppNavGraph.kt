@@ -20,6 +20,7 @@ import com.resepku.app.ui.category.CategoryFormScreen
 import com.resepku.app.ui.category.CategoryViewModel
 import com.resepku.app.ui.home.HomeScreen
 import com.resepku.app.ui.recipe.RecipeDetailScreen
+import com.resepku.app.ui.recipe.RecipeFormScreen
 import com.resepku.app.ui.recipe.RecipeViewModel
 
 /**
@@ -112,7 +113,9 @@ fun AppNavGraph(
                 onRecipeClick = { recipeId ->
                     navController.navigate(Routes.recipeDetail(recipeId))
                 },
-                onAddRecipe = {},
+                onAddRecipe = {
+                    navController.navigate(Routes.recipeForm())
+                },
                 onLogout = {
                     navController.navigate(Routes.LOGIN) {
                         popUpTo(0) { inclusive = true }
@@ -156,7 +159,30 @@ fun AppNavGraph(
                 isAdmin = isAdmin,
                 viewModel = recipeViewModel,
                 onBack = { navController.popBackStack() },
-                onEditRecipe = {}
+                onEditRecipe = { id ->
+                    navController.navigate(Routes.recipeForm(id))
+                }
+            )
+        }
+
+        // ===== Form Tambah / Ubah Resep =====
+        composable(
+            route = Routes.RECIPE_FORM_PATTERN,
+            arguments = listOf(
+                navArgument("id") {
+                    type = NavType.IntType
+                    defaultValue = -1
+                }
+            )
+        ) { entry ->
+            val rawId = entry.arguments?.getInt("id") ?: -1
+            val recipeId = if (rawId > 0) rawId else null
+
+            RecipeFormScreen(
+                recipeId = recipeId,
+                viewModel = recipeViewModel,
+                onBack = { navController.popBackStack() },
+                onSuccess = { navController.popBackStack() }
             )
         }
     }
