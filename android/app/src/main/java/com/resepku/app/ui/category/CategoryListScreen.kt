@@ -6,6 +6,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
@@ -33,6 +34,7 @@ fun CategoryListScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
+    var categoryToDelete by remember { mutableStateOf<CategoryDto?>(null) }
 
     // Tampilkan pesan hasil aksi (sukses atau error seperti 409) lewat Snackbar
     LaunchedEffect(uiState.actionMessage) {
@@ -41,6 +43,30 @@ fun CategoryListScreen(
             snackbarHostState.showSnackbar(message)
             viewModel.clearActionMessage()
         }
+    }
+
+    // Dialog konfirmasi hapus kategori (khusus admin)
+    categoryToDelete?.let { target ->
+        AlertDialog(
+            onDismissRequest = { categoryToDelete = null },
+            title = { Text("Hapus Kategori") },
+            text = { Text("Yakin ingin menghapus kategori \"${target.nama}\"?") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.deleteCategory(target.id)
+                        categoryToDelete = null
+                    }
+                ) {
+                    Text("Hapus", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { categoryToDelete = null }) {
+                    Text("Batal")
+                }
+            }
+        )
     }
 
     Scaffold(
@@ -131,7 +157,8 @@ fun CategoryListScreen(
                             CategoryCard(
                                 category = category,
                                 isAdmin = isAdmin,
-                                onEdit = { onEditCategory(category.id) }
+                                onEdit = { onEditCategory(category.id) },
+                                onDelete = { categoryToDelete = category }
                             )
                         }
                     }
@@ -145,7 +172,8 @@ fun CategoryListScreen(
 private fun CategoryCard(
     category: CategoryDto,
     isAdmin: Boolean,
-    onEdit: () -> Unit
+    onEdit: () -> Unit,
+    onDelete: () -> Unit
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -185,12 +213,21 @@ private fun CategoryCard(
             }
 
             if (isAdmin) {
-                IconButton(onClick = onEdit) {
-                    Icon(
-                        imageVector = Icons.Default.Edit,
-                        contentDescription = "Ubah ${category.nama}",
-                        tint = MaterialTheme.colorScheme.primary
-                    )
+                Row {
+                    IconButton(onClick = onEdit) {
+                        Icon(
+                            imageVector = Icons.Default.Edit,
+                            contentDescription = "Ubah ${category.nama}",
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                    IconButton(onClick = onDelete) {
+                        Icon(
+                            imageVector = Icons.Default.Delete,
+                            contentDescription = "Hapus ${category.nama}",
+                            tint = MaterialTheme.colorScheme.error
+                        )
+                    }
                 }
             }
         }
