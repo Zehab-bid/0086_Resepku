@@ -20,4 +20,15 @@ object Routes {
     fun categoryForm(id: Int? = null): String {
         return if (id != null) "$CATEGORY_FORM_BASE?id=$id" else CATEGORY_FORM_BASE
     }
+
+    // Detail & Form Resep
+    const val RECIPE_DETAIL_PATTERN = "recipe_detail/{id}"
+    const val RECIPE_FORM_BASE      = "recipe_form"
+    const val RECIPE_FORM_PATTERN   = "recipe_form?id={id}"
+
+    fun recipeDetail(id: Int): String = "recipe_detail/$id"
+
+    fun recipeForm(id: Int? = null): String {
+        return if (id != null) "$RECIPE_FORM_BASE?id=$id" else RECIPE_FORM_BASE
+    }
 }

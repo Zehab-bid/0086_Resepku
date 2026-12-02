@@ -19,6 +19,7 @@ import com.resepku.app.ui.auth.RegisterScreen
 import com.resepku.app.ui.category.CategoryFormScreen
 import com.resepku.app.ui.category.CategoryViewModel
 import com.resepku.app.ui.home.HomeScreen
+import com.resepku.app.ui.recipe.RecipeDetailScreen
 import com.resepku.app.ui.recipe.RecipeViewModel
 
 /**
@@ -37,6 +38,8 @@ fun AppNavGraph(
     val recipeViewModel: RecipeViewModel = viewModel()
 
     val isLoggedIn by authViewModel.isLoggedInState.collectAsState()
+    val isAdmin by authViewModel.isAdmin.collectAsState()
+    val currentUserId by authViewModel.currentUserId.collectAsState()
 
     // Tunggu sampai status sesi terbaca dari DataStore
     val loggedInSnapshot = isLoggedIn ?: return
@@ -106,7 +109,9 @@ fun AppNavGraph(
                 onEditCategory = { categoryId ->
                     navController.navigate(Routes.categoryForm(categoryId))
                 },
-                onRecipeClick = {},
+                onRecipeClick = { recipeId ->
+                    navController.navigate(Routes.recipeDetail(recipeId))
+                },
                 onAddRecipe = {},
                 onLogout = {
                     navController.navigate(Routes.LOGIN) {
@@ -134,6 +139,24 @@ fun AppNavGraph(
                 viewModel = categoryViewModel,
                 onBack = { navController.popBackStack() },
                 onSuccess = { navController.popBackStack() }
+            )
+        }
+
+        // ===== Detail Resep =====
+        composable(
+            route = Routes.RECIPE_DETAIL_PATTERN,
+            arguments = listOf(
+                navArgument("id") { type = NavType.IntType }
+            )
+        ) { entry ->
+            val recipeId = entry.arguments?.getInt("id") ?: 0
+            RecipeDetailScreen(
+                recipeId = recipeId,
+                currentUserId = currentUserId,
+                isAdmin = isAdmin,
+                viewModel = recipeViewModel,
+                onBack = { navController.popBackStack() },
+                onEditRecipe = {}
             )
         }
     }
