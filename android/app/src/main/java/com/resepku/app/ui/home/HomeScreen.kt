@@ -1,16 +1,14 @@
 package com.resepku.app.ui.home
 
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.unit.dp
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -21,6 +19,8 @@ import com.resepku.app.ui.auth.AuthViewModel
 import com.resepku.app.ui.category.CategoryListScreen
 import com.resepku.app.ui.category.CategoryViewModel
 import com.resepku.app.ui.profile.ProfileScreen
+import com.resepku.app.ui.recipe.RecipeListScreen
+import com.resepku.app.ui.recipe.RecipeViewModel
 
 private data class BottomTabItem(
     val route: String,
@@ -36,15 +36,18 @@ private val bottomTabs = listOf(
 
 /**
  * HomeScreen — kerangka navigasi utama dengan Scaffold + NavigationBar (3 tab).
- * Memakai nested NavHost untuk berpindah antar tab Beranda, Kategori, dan Profil.
+ * Tab Beranda kini menampilkan daftar & eksplorasi resep.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     authViewModel: AuthViewModel,
     categoryViewModel: CategoryViewModel,
+    recipeViewModel: RecipeViewModel,
     onAddCategory: () -> Unit,
     onEditCategory: (Int) -> Unit,
+    onRecipeClick: (Int) -> Unit,
+    onAddRecipe: () -> Unit,
     onLogout: () -> Unit
 ) {
     val tabNavController = rememberNavController()
@@ -53,12 +56,12 @@ fun HomeScreen(
 
     val isAdmin by authViewModel.isAdmin.collectAsState()
     val namaUser by authViewModel.namaUser.collectAsState(initial = null)
-    val categoryUiState by categoryViewModel.uiState.collectAsState()
 
-    // Sinkronkan profil & muat kategori saat masuk ke layar utama
+    // Sinkronkan profil & muat data awal saat masuk ke layar utama
     LaunchedEffect(Unit) {
         authViewModel.syncProfileIfNeeded()
         categoryViewModel.loadCategories()
+        recipeViewModel.loadInitial()
     }
 
     val topBarTitle = when (currentRoute) {
@@ -83,6 +86,9 @@ fun HomeScreen(
                     NavigationBarItem(
                         selected = currentRoute == tab.route,
                         onClick = {
+                            if (tab.route == Routes.TAB_BERANDA) {
+                                recipeViewModel.loadCategories()
+                            }
                             tabNavController.navigate(tab.route) {
                                 popUpTo(tabNavController.graph.findStartDestination().id) {
                                     saveState = true
@@ -104,10 +110,12 @@ fun HomeScreen(
             modifier = Modifier.padding(innerPadding)
         ) {
             composable(Routes.TAB_BERANDA) {
-                BerandaPlaceholder(
+                RecipeListScreen(
                     namaUser = namaUser ?: "Pengguna",
                     isAdmin = isAdmin,
-                    totalKategori = categoryUiState.categories.size
+                    viewModel = recipeViewModel,
+                    onRecipeClick = onRecipeClick,
+                    onAddRecipe = onAddRecipe
                 )
             }
 
@@ -124,79 +132,6 @@ fun HomeScreen(
                 ProfileScreen(
                     viewModel = authViewModel,
                     onLogout = onLogout
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun BerandaPlaceholder(
-    namaUser: String,
-    isAdmin: Boolean,
-    totalKategori: Int
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(24.dp),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Text(
-            text = "Halo, $namaUser",
-            style = MaterialTheme.typography.headlineMedium,
-            color = MaterialTheme.colorScheme.primary
-        )
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        SuggestionChip(
-            onClick = {},
-            label = { Text(if (isAdmin) "Admin" else "User") }
-        )
-
-        Spacer(modifier = Modifier.height(24.dp))
-
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surface
-            )
-        ) {
-            Column(modifier = Modifier.padding(16.dp)) {
-                Text(
-                    text = "Ringkasan",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.primary
-                )
-                Spacer(modifier = Modifier.height(6.dp))
-                Text(
-                    text = "Jumlah kategori tersedia: $totalKategori",
-                    style = MaterialTheme.typography.bodyLarge
-                )
-            }
-        }
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.primaryContainer
-            )
-        ) {
-            Column(modifier = Modifier.padding(16.dp)) {
-                Text(
-                    text = "Resep segera hadir",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = "Fitur jelajah dan kelola resep akan tersedia pada tahap berikutnya.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer
                 )
             }
         }

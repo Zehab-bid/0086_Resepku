@@ -19,6 +19,7 @@ import com.resepku.app.ui.auth.RegisterScreen
 import com.resepku.app.ui.category.CategoryFormScreen
 import com.resepku.app.ui.category.CategoryViewModel
 import com.resepku.app.ui.home.HomeScreen
+import com.resepku.app.ui.recipe.RecipeViewModel
 
 /**
  * AppNavGraph — graf navigasi utama aplikasi.
@@ -33,6 +34,7 @@ fun AppNavGraph(
 ) {
     val authViewModel: AuthViewModel = viewModel()
     val categoryViewModel: CategoryViewModel = viewModel()
+    val recipeViewModel: RecipeViewModel = viewModel()
 
     val isLoggedIn by authViewModel.isLoggedInState.collectAsState()
 
@@ -97,12 +99,15 @@ fun AppNavGraph(
             HomeScreen(
                 authViewModel = authViewModel,
                 categoryViewModel = categoryViewModel,
+                recipeViewModel = recipeViewModel,
                 onAddCategory = {
                     navController.navigate(Routes.categoryForm())
                 },
                 onEditCategory = { categoryId ->
                     navController.navigate(Routes.categoryForm(categoryId))
                 },
+                onRecipeClick = {},
+                onAddRecipe = {},
                 onLogout = {
                     navController.navigate(Routes.LOGIN) {
                         popUpTo(0) { inclusive = true }
