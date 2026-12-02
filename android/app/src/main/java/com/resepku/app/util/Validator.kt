@@ -41,7 +41,28 @@ object Validator {
             !isValidEmail(email)                -> RegisterError.FormatEmailSalah
             !isValidPassword(password)          -> RegisterError.PasswordTerlalupendek
             !isPasswordMatch(password, confirm) -> RegisterError.PasswordTidakCocok
-            else                                -> null   // null = semua valid
+            else                                -> null
+        }
+    }
+
+    // ===== Validasi Kategori =====
+
+    /** Nama kategori wajib diisi, maksimal 50 karakter */
+    fun validateCategoryNama(nama: String): String? {
+        val trimmed = nama.trim()
+        return when {
+            trimmed.isEmpty()   -> "Nama kategori wajib diisi"
+            trimmed.length > 50 -> "Nama kategori maksimal 50 karakter"
+            else                -> null
+        }
+    }
+
+    /** Deskripsi kategori opsional, maksimal 255 karakter */
+    fun validateCategoryDeskripsi(deskripsi: String): String? {
+        return if (deskripsi.trim().length > 255) {
+            "Deskripsi maksimal 255 karakter"
+        } else {
+            null
         }
     }
 }

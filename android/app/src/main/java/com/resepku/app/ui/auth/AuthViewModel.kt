@@ -9,44 +9,65 @@ import com.resepku.app.util.RegisterError
 import com.resepku.app.util.Resource
 import com.resepku.app.util.Validator
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 // ===== State untuk seluruh layar auth =====
 sealed class AuthUiState {
-    data object Idle    : AuthUiState()   // awal / reset
-    data object Loading : AuthUiState()  // sedang proses
+    data object Idle    : AuthUiState()
+    data object Loading : AuthUiState()
     data class  Success(val message: String) : AuthUiState()
     data class  Error(val message: String)   : AuthUiState()
 }
 
 /**
- * AuthViewModel — mengelola state untuk LoginScreen dan RegisterScreen.
- * Memakai AndroidViewModel karena butuh Application context untuk TokenManager.
+ * AuthViewModel — mengelola state autentikasi, profil sesi, dan status peran.
+ * Menjadi satu sumber terpusat untuk status login, isAdmin, dan userId di UI.
  */
 class AuthViewModel(application: Application) : AndroidViewModel(application) {
 
-    private val tokenManager  = TokenManager(application)
-    private val repository    = AuthRepository(tokenManager)
+    private val tokenManager = TokenManager(application)
+    private val repository   = AuthRepository(tokenManager)
 
-    // StateFlow: UI mengamati ini untuk update tampilan
     private val _uiState = MutableStateFlow<AuthUiState>(AuthUiState.Idle)
     val uiState: StateFlow<AuthUiState> = _uiState.asStateFlow()
 
-    // ===== Cek apakah user sudah login (ada token tersimpan) =====
+    // Status sesi reaktif: null = masih membaca DataStore, true/false = status login
+    val isLoggedInState: StateFlow<Boolean?> = tokenManager.isLoggedIn
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
     suspend fun isLoggedIn(): Boolean {
         return tokenManager.accessToken.first() != null
     }
 
-    // ===== Ambil nama user dari DataStore =====
-    val namaUser = tokenManager.namaUser
-    val role     = tokenManager.role
+    // Satu jalur terpusat untuk mengecek peran admin di seluruh UI
+    val isAdmin: StateFlow<Boolean> = tokenManager.isAdmin
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+    val currentUserId: StateFlow<Int?> = tokenManager.userId
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    val namaUser  = tokenManager.namaUser
+    val emailUser = tokenManager.emailUser
+    val role      = tokenManager.role
+
+    /** Sinkronkan data profil dari /auth/me bila belum lengkap di DataStore */
+    fun syncProfileIfNeeded() {
+        viewModelScope.launch {
+            val uid = tokenManager.userId.first()
+            val email = tokenManager.emailUser.first()
+            if (uid == null || email.isNullOrBlank()) {
+                repository.fetchMe()
+            }
+        }
+    }
 
     // ===== Login =====
     fun login(email: String, password: String) {
-        // Validasi cepat sebelum network call
         if (email.isBlank() || password.isBlank()) {
             _uiState.value = AuthUiState.Error("Email dan password tidak boleh kosong")
             return
@@ -57,14 +78,13 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
             when (val result = repository.login(email.trim(), password)) {
                 is Resource.Success -> _uiState.value = AuthUiState.Success("Login berhasil")
                 is Resource.Error   -> _uiState.value = AuthUiState.Error(result.message)
-                is Resource.Loading -> {} // tidak akan terjadi dari repository
+                is Resource.Loading -> {}
             }
         }
     }
 
     // ===== Register =====
     fun register(nama: String, email: String, password: String, confirm: String) {
-        // Validasi form — semua logika ada di Validator, bukan di Composable
         val error: RegisterError? = Validator.validateRegisterForm(nama, email, password, confirm)
         if (error != null) {
             _uiState.value = AuthUiState.Error(error.message)
@@ -90,7 +110,6 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    // ===== Reset state ke Idle (misal setelah navigasi) =====
     fun resetState() {
         _uiState.value = AuthUiState.Idle
     }

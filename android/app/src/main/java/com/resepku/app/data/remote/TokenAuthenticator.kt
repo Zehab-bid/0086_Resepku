@@ -27,11 +27,17 @@ class TokenAuthenticator(
 ) : Authenticator {
 
     override fun authenticate(route: Route?, response: Response): Request? {
-        // Jika sudah coba refresh tapi masih 401, berhenti (return null)
-        if (response.request.header("X-Retry-After-Refresh") != null) return null
+        // Jika sudah coba refresh tapi masih 401, hapus sesi dan berhenti (kembali ke Login)
+        if (response.request.header("X-Retry-After-Refresh") != null) {
+            runBlocking { tokenManager.clearAll() }
+            return null
+        }
 
         val refreshToken = runBlocking { tokenManager.refreshToken.first() }
-            ?: return null  // Tidak ada refresh token → paksa logout
+        if (refreshToken.isNullOrBlank()) {
+            runBlocking { tokenManager.clearAll() }
+            return null  // Tidak ada refresh token → paksa logout
+        }
 
         return runBlocking {
             try {
