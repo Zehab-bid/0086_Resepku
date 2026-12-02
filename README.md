@@ -93,6 +93,13 @@ Server berjalan di `http://localhost:3000`. Uji dengan membuka `backend/requests
 - `PUT /categories/:id` — ubah nama dan deskripsi kategori (khusus admin)
 - `DELETE /categories/:id` — hapus kategori; ditolak `409` jika masih dipakai resep (khusus admin)
 
+### Resep
+- `GET /recipes?q=&category=&mine=` — daftar resep publik + milik sendiri (admin lihat semua), pencarian judul/bahan, filter kategori & resep saya, urut terbaru
+- `GET /recipes/:id` — detail resep (resep privat milik orang lain ditolak `403`)
+- `POST /recipes` — tambah resep baru dengan validasi judul, kategori, durasi, porsi, kesulitan, dan `is_public`
+- `PUT /recipes/:id` — ubah resep (hanya pemilik resep)
+- `DELETE /recipes/:id` — hapus resep (pemilik resep atau admin; bahan terhapus otomatis via cascade)
+
 ---
 
 ## Catatan Progres
@@ -101,6 +108,10 @@ Server berjalan di `http://localhost:3000`. Uji dengan membuka `backend/requests
 - **CRUDS Kategori Backend** (`08c8405`, `a0bcb2e`, `58c00e0`, `f784e86`): Penambahan migrasi unik nama kategori (`002_categories_unique.sql`), endpoint daftar/pencarian kategori dengan `recipe_count` lewat `LEFT JOIN`, validasi input serta proteksi endpoint tambah/ubah/hapus khusus `admin`, penolakan `409` jika kategori masih dipakai resep, dan pembaruan `requests.http`.
 - **Fitur Kategori Android (MVVM)** (`feabfdf`, `3e72470`, `3a9bd90`, `4068578`): Penambahan `CategoryDto`, endpoint kategori pada `ApiService`, `CategoryRepository` dengan parser error respons, `CategoryViewModel` (`StateFlow` + pencarian debounce 400 ms), `CategoryListScreen` dengan kontrol dinamis sesuai peran, `CategoryFormScreen` dengan validasi per field di `Validator`, serta dialog konfirmasi hapus dan Snackbar feedback.
 - **Navigasi Utama & Otorisasi UI** (`a426beb`, `33a3515`): Penggantian placeholder dengan kerangka `Scaffold` + `NavigationBar` (Beranda, Kategori, Profil), penyimpanan `userId` & `email` serta pengecekan `isAdmin` terpusat di `TokenManager`/`AuthViewModel`, `ProfileScreen` dengan tombol Logout, dan pengalihan otomatis ke Login saat refresh token gagal dari layar mana pun.
+
+### Minggu 3 — Manajemen Resep (CRUDS) & Eksplorasi
+- **CRUDS Resep Backend & Seeder** (`9df2ee6`, `0ec2064`, `70f9716`, `367c2e3`): Implementasi endpoint `GET /recipes` (pencarian judul atau nama bahan via subquery `EXISTS`, filter kategori & `mine=true`, kontrol visibilitas publik/privat), `GET /recipes/:id`, `POST /recipes` dengan validasi lengkap, `PUT /recipes/:id` khusus pemilik, `DELETE /recipes/:id` untuk pemilik/admin, serta penambahan 3 contoh resep publik di `seed.js` dan contoh request di `requests.http`.
+- **Eksplorasi, Detail & Form Resep Android** (`fcf2702`, `c202e2d`, `bffe60e`, `25682c4`, `fa65615`): Pembuatan `RecipeDto`, `RecipeRepository`, dan `RecipeViewModel` (debounce 400 ms & filter chip), penggantian Beranda menjadi `RecipeListScreen` dengan chip filter (`Semua`, `Resep Saya`, dan daftar kategori), `RecipeDetailScreen` dengan kontrol ubah/hapus sesuai kepemilikan/peran serta placeholder bahan, `RecipeFormScreen` dengan validasi per field di `Validator`, dan dialog konfirmasi hapus resep.
 
 ---
 
@@ -117,6 +128,13 @@ Berikut adalah linimasa pengembangan proyek ResepKu yang direkonstruksi secara r
 - **Antarmuka & Pengelolaan State Autentikasi** ( `52b004b` , `a8a905d` , `865297b` , `650ad0d` ): Penerapan tema Material 3 warna oranye-krem bertema kuliner, pemisahan logika validasi input formulir pada utility `Validator`, perancangan arsitektur MVVM dengan `AuthViewModel` berbasis `StateFlow` dan `AuthUiState`, pembuatan antarmuka `LoginScreen` dengan toggle visibilitas password, antarmuka `RegisterScreen` dengan pesan error real-time per field, serta penyesuaian konfigurasi workspace IDE.
 - **Navigasi & Dasbor Placeholder** ( `c14983f` , `39922fd` ): Implementasi navigasi deklaratif menggunakan Navigation Compose (`AppNavGraph`) dengan penentuan rute awal dinamis berdasarkan ketersediaan token aktif, pembuatan antarmuka `HomeScreen` placeholder berfitur informasi sapaan nama pengguna, badge peran akun, tombol aksi logout, dan pembaruan dokumentasi linimasa proyek.
 
+### 🗓️ Minggu 2–3 (3 Desember 2026)
+
+- **Endpoint CRUDS Kategori & Migrasi Unik** ( `08c8405` , `a0bcb2e` , `58c00e0` , `f784e86` ): Pembuatan endpoint `GET`, `POST`, `PUT`, `DELETE` kategori dengan pencarian nama, hitung resep via `LEFT JOIN`, migrasi `002_categories_unique.sql`, proteksi peran admin, penolakan `409` saat kategori masih dipakai resep, dan dokumentasi `requests.http`.
+- **Fitur Kategori & Navigasi Utama Android** ( `feabfdf` , `3e72470` , `3a9bd90` , `4068578` , `a426beb` , `33a3515` , `0ad473b` ): Implementasi `CategoryRepository`, `CategoryViewModel` (debounce 400 ms), `CategoryListScreen`, `CategoryFormScreen`, dialog konfirmasi hapus kategori, `Scaffold` dengan bottom navigation 3 tab, serta `ProfileScreen` dengan logout dan pengalihan otomatis saat sesi gagal refresh.
+- **Endpoint CRUDS Resep & Data Contoh** ( `9df2ee6` , `0ec2064` , `70f9716` , `367c2e3` ): Pembuatan endpoint daftar, pencarian judul/bahan, filter kategori & resep saya, detail dengan cek privasi, tambah/ubah/hapus dengan otorisasi pemilik & admin, serta seeder 3 resep publik awal.
+- **Eksplorasi, Detail & Form Resep Android** ( `fcf2702` , `c202e2d` , `bffe60e` , `25682c4` , `fa65615` ): Pembuatan `RecipeRepository`, `RecipeViewModel`, `RecipeListScreen` pada tab Beranda dengan chip filter, `RecipeDetailScreen`, `RecipeFormScreen` dengan validasi per field, serta dialog konfirmasi hapus resep.
+
 ---
 
 ## Status Fitur
@@ -127,8 +145,8 @@ Berikut adalah linimasa pengembangan proyek ResepKu yang direkonstruksi secara r
 | Otorisasi (role admin/user, middleware verifyToken & requireRole) | ✅ Dasar selesai | 1 |
 | Otorisasi UI (perbedaan kontrol admin vs user, navigasi utama) | ✅ Selesai | 2 |
 | Manajemen Kategori | ✅ Selesai | 2 |
-| Manajemen Resep (CRUD) | 🔜 Belum | 3 |
-| Manajemen Bahan (ingredients) | 🔜 Belum | 3 |
+| Manajemen Resep (CRUDS) | ✅ Selesai | 3 |
+| Manajemen Bahan (ingredients) | 🔜 Belum | 4 |
 | Koleksi Resep | 🔜 Belum | 4 |
 | Manajemen Pengguna (panel admin) | 🔜 Belum | 4 |
 | Upload foto lokal | 🔜 Belum | 5 |
@@ -146,19 +164,24 @@ resepku/
 │       ├── data/
 │       │   ├── local/         # TokenManager (DataStore)
 │       │   ├── remote/        # ApiService, RetrofitClient, Interceptor, dto/
-│       │   └── repository/    # AuthRepository
+│       │   └── repository/    # AuthRepository, CategoryRepository, RecipeRepository
 │       ├── navigation/        # Routes, AppNavGraph
 │       ├── ui/
 │       │   ├── auth/          # LoginScreen, RegisterScreen, AuthViewModel
-│       │   ├── home/          # HomeScreen (placeholder)
+│       │   ├── category/      # CategoryListScreen, CategoryFormScreen, CategoryViewModel
+│       │   ├── home/          # HomeScreen (NavigationBar 3 tab)
+│       │   ├── profile/       # ProfileScreen
+│       │   ├── recipe/        # RecipeListScreen, RecipeDetailScreen, RecipeFormScreen, RecipeViewModel
 │       │   └── theme/         # Color, Theme, Type
-│       └── util/              # Resource, Validator
+│       └── util/              # Resource, Validator, ApiErrorParser
 ├── backend/
+│   ├── migrations/            # 002_categories_unique.sql
 │   ├── src/
 │   │   ├── config/            # database.js
-│   │   ├── controllers/       # authController.js
+│   │   ├── controllers/       # authController.js, categoryController.js, recipeController.js
 │   │   ├── middleware/        # auth.js (verifyToken, requireRole)
-│   │   ├── routes/            # auth.js
+│   │   ├── routes/            # auth.js, categories.js, recipes.js
+│   │   ├── utils/             # response.js
 │   │   ├── app.js             # Entry point Express
 │   │   └── seed.js            # Script seed data awal
 │   ├── schema.sql             # Semua tabel MySQL
