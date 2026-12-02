@@ -65,6 +65,45 @@ object Validator {
             null
         }
     }
+
+    // ===== Validasi Resep =====
+
+    val DIFFICULTY_OPTIONS = listOf("Mudah", "Sedang", "Sulit")
+
+    /** Judul resep wajib diisi, maksimal 120 karakter */
+    fun validateRecipeJudul(judul: String): String? {
+        val trimmed = judul.trim()
+        return when {
+            trimmed.isEmpty()    -> "Judul resep wajib diisi"
+            trimmed.length > 120 -> "Judul resep maksimal 120 karakter"
+            else                 -> null
+        }
+    }
+
+    /** Kategori wajib dipilih */
+    fun validateRecipeCategory(categoryId: Int?): String? {
+        return if (categoryId == null || categoryId <= 0) {
+            "Kategori wajib dipilih"
+        } else {
+            null
+        }
+    }
+
+    /** Durasi & porsi harus bilangan bulat minimal 1 */
+    fun validatePositiveInt(value: String, fieldName: String): String? {
+        val parsed = value.trim().toIntOrNull()
+        return if (parsed == null || parsed < 1) {
+            "$fieldName harus bilangan bulat minimal 1"
+        } else {
+            null
+        }
+    }
+
+    /** Kesulitan harus salah satu dari Mudah, Sedang, Sulit */
+    fun validateRecipeDifficulty(kesulitan: String): String? {
+        val valid = DIFFICULTY_OPTIONS.any { it.equals(kesulitan.trim(), ignoreCase = true) }
+        return if (!valid) "Pilih tingkat kesulitan" else null
+    }
 }
 
 /** Sealed class untuk error registrasi — mudah di-when di ViewModel */

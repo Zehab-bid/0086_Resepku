@@ -54,4 +54,27 @@ interface ApiService {
 
     @DELETE("categories/{id}")
     suspend fun deleteCategory(@Path("id") id: Int): Response<ApiResponse<Any>>
+
+    // ===== Resep =====
+    @GET("recipes")
+    suspend fun getRecipes(
+        @Query("q") query: String? = null,
+        @Query("category") categoryId: Int? = null,
+        @Query("mine") mine: Boolean? = null
+    ): Response<ApiResponse<List<RecipeDto>>>
+
+    @GET("recipes/{id}")
+    suspend fun getRecipe(@Path("id") id: Int): Response<ApiResponse<RecipeDto>>
+
+    @POST("recipes")
+    suspend fun createRecipe(@Body body: RecipeRequest): Response<ApiResponse<RecipeDto>>
+
+    @PUT("recipes/{id}")
+    suspend fun updateRecipe(
+        @Path("id") id: Int,
+        @Body body: RecipeRequest
+    ): Response<ApiResponse<RecipeDto>>
+
+    @DELETE("recipes/{id}")
+    suspend fun deleteRecipe(@Path("id") id: Int): Response<ApiResponse<Any>>
 }
