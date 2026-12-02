@@ -2,56 +2,71 @@ package com.resepku.app.navigation
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import com.resepku.app.ui.auth.AuthViewModel
 import com.resepku.app.ui.auth.LoginScreen
 import com.resepku.app.ui.auth.RegisterScreen
+import com.resepku.app.ui.category.CategoryFormScreen
+import com.resepku.app.ui.category.CategoryViewModel
 import com.resepku.app.ui.home.HomeScreen
 
 /**
  * AppNavGraph — graf navigasi utama aplikasi.
  *
- * Start destination ditentukan secara dinamis:
- * - Jika ada token tersimpan → langsung ke Home (auto-login)
- * - Jika tidak → mulai dari Login
- *
- * Navigasi menggunakan NavHostController dari Navigation Compose.
+ * Mengamati status login secara reaktif dari AuthViewModel:
+ * jika token dihapus (logout atau refresh token gagal di TokenAuthenticator),
+ * pengguna otomatis diarahkan kembali ke Login dari layar mana pun.
  */
 @Composable
 fun AppNavGraph(
     navController: NavHostController = rememberNavController()
 ) {
-    // ViewModel dibuat di sini (scope NavGraph) agar dibagi antara Login dan Register
     val authViewModel: AuthViewModel = viewModel()
+    val categoryViewModel: CategoryViewModel = viewModel()
 
-    // Tentukan start destination berdasarkan token tersimpan
-    var startDest by remember { mutableStateOf<String?>(null) }
+    val isLoggedIn by authViewModel.isLoggedInState.collectAsState()
 
-    LaunchedEffect(Unit) {
-        startDest = if (authViewModel.isLoggedIn()) Routes.HOME else Routes.LOGIN
+    // Tunggu sampai status sesi terbaca dari DataStore
+    val loggedInSnapshot = isLoggedIn ?: return
+    val initialStartDest = remember {
+        if (loggedInSnapshot) Routes.HOME else Routes.LOGIN
     }
 
-    // Tunggu sampai start destination ditentukan
-    if (startDest == null) return
+    val navBackStackEntry by navController.currentBackStackEntryAsState()
+    val currentRoute = navBackStackEntry?.destination?.route
+
+    // Jika sesi berakhir dari layar mana pun (logout / gagal refresh token), kembali ke Login
+    LaunchedEffect(isLoggedIn) {
+        if (isLoggedIn == false &&
+            currentRoute != null &&
+            currentRoute != Routes.LOGIN &&
+            currentRoute != Routes.REGISTER
+        ) {
+            navController.navigate(Routes.LOGIN) {
+                popUpTo(0) { inclusive = true }
+            }
+        }
+    }
 
     NavHost(
-        navController    = navController,
-        startDestination = startDest!!
+        navController = navController,
+        startDestination = initialStartDest
     ) {
         // ===== Login =====
         composable(Routes.LOGIN) {
             LoginScreen(
-                viewModel          = authViewModel,
-                onLoginSuccess     = {
-                    // Hapus Login dari back stack sehingga Back tidak kembali ke Login
+                viewModel = authViewModel,
+                onLoginSuccess = {
                     navController.navigate(Routes.HOME) {
                         popUpTo(Routes.LOGIN) { inclusive = true }
                     }
@@ -65,9 +80,8 @@ fun AppNavGraph(
         // ===== Register =====
         composable(Routes.REGISTER) {
             RegisterScreen(
-                viewModel         = authViewModel,
+                viewModel = authViewModel,
                 onRegisterSuccess = {
-                    // Setelah register, kembali ke Login agar user login
                     navController.navigate(Routes.LOGIN) {
                         popUpTo(Routes.REGISTER) { inclusive = true }
                     }
@@ -78,16 +92,43 @@ fun AppNavGraph(
             )
         }
 
-        // ===== Home =====
+        // ===== Home (Bottom Navigation 3 Tab) =====
         composable(Routes.HOME) {
             HomeScreen(
-                viewModel = authViewModel,
-                onLogout  = {
-                    // Logout: hapus Home dari back stack, kembali ke Login
+                authViewModel = authViewModel,
+                categoryViewModel = categoryViewModel,
+                onAddCategory = {
+                    navController.navigate(Routes.categoryForm())
+                },
+                onEditCategory = { categoryId ->
+                    navController.navigate(Routes.categoryForm(categoryId))
+                },
+                onLogout = {
                     navController.navigate(Routes.LOGIN) {
-                        popUpTo(Routes.HOME) { inclusive = true }
+                        popUpTo(0) { inclusive = true }
                     }
                 }
+            )
+        }
+
+        // ===== Form Tambah / Ubah Kategori (khusus admin) =====
+        composable(
+            route = Routes.CATEGORY_FORM_PATTERN,
+            arguments = listOf(
+                navArgument("id") {
+                    type = NavType.IntType
+                    defaultValue = -1
+                }
+            )
+        ) { entry ->
+            val rawId = entry.arguments?.getInt("id") ?: -1
+            val categoryId = if (rawId > 0) rawId else null
+
+            CategoryFormScreen(
+                categoryId = categoryId,
+                viewModel = categoryViewModel,
+                onBack = { navController.popBackStack() },
+                onSuccess = { navController.popBackStack() }
             )
         }
     }
