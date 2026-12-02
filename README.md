@@ -68,11 +68,39 @@ Server berjalan di `http://localhost:3000`. Uji dengan membuka `backend/requests
 
 ---
 
-## Akun Default (dari seed)
+## Akun Default & Pengujian Peran
 
-| Email | Password | Role |
-|-------|----------|------|
-| admin@resepku.com | Admin123 | admin |
+| Email | Password | Role | Keterangan |
+|-------|----------|------|------------|
+| admin@resepku.com | Admin123 | admin | Dapat mengelola (tambah, ubah, hapus) kategori |
+| *(daftar via Register)* | *(min 8 karakter)* | user | Hanya dapat melihat dan mencari kategori |
+
+---
+
+## Daftar Endpoint API
+
+### Autentikasi
+- `POST /auth/register` — daftar akun user baru
+- `POST /auth/login` — login, mendapat access token (15m) & refresh token (7d)
+- `POST /auth/refresh` — perbarui access token
+- `POST /auth/logout` — hapus refresh token
+- `GET /auth/me` — profil user saat ini (butuh token)
+
+### Kategori
+- `GET /categories?q=` — daftar kategori urut A–Z beserta `recipe_count` (user & admin)
+- `GET /categories/:id` — detail kategori berdasarkan ID (user & admin)
+- `POST /categories` — tambah kategori baru, nama wajib maks 50 karakter & unik (khusus admin)
+- `PUT /categories/:id` — ubah nama dan deskripsi kategori (khusus admin)
+- `DELETE /categories/:id` — hapus kategori; ditolak `409` jika masih dipakai resep (khusus admin)
+
+---
+
+## Catatan Progres
+
+### Minggu 2 — Manajemen Kategori & Otorisasi UI
+- **CRUDS Kategori Backend** (`08c8405`, `a0bcb2e`, `58c00e0`, `f784e86`): Penambahan migrasi unik nama kategori (`002_categories_unique.sql`), endpoint daftar/pencarian kategori dengan `recipe_count` lewat `LEFT JOIN`, validasi input serta proteksi endpoint tambah/ubah/hapus khusus `admin`, penolakan `409` jika kategori masih dipakai resep, dan pembaruan `requests.http`.
+- **Fitur Kategori Android (MVVM)** (`feabfdf`, `3e72470`, `3a9bd90`, `4068578`): Penambahan `CategoryDto`, endpoint kategori pada `ApiService`, `CategoryRepository` dengan parser error respons, `CategoryViewModel` (`StateFlow` + pencarian debounce 400 ms), `CategoryListScreen` dengan kontrol dinamis sesuai peran, `CategoryFormScreen` dengan validasi per field di `Validator`, serta dialog konfirmasi hapus dan Snackbar feedback.
+- **Navigasi Utama & Otorisasi UI** (`a426beb`, `33a3515`): Penggantian placeholder dengan kerangka `Scaffold` + `NavigationBar` (Beranda, Kategori, Profil), penyimpanan `userId` & `email` serta pengecekan `isAdmin` terpusat di `TokenManager`/`AuthViewModel`, `ProfileScreen` dengan tombol Logout, dan pengalihan otomatis ke Login saat refresh token gagal dari layar mana pun.
 
 ---
 
@@ -97,8 +125,9 @@ Berikut adalah linimasa pengembangan proyek ResepKu yang direkonstruksi secara r
 |-------|--------|--------|
 | Authentication (login, register, JWT, refresh, logout) | ✅ Selesai | 1 |
 | Otorisasi (role admin/user, middleware verifyToken & requireRole) | ✅ Dasar selesai | 1 |
-| Manajemen Kategori | 🔜 Belum | 2 |
-| Manajemen Resep (CRUD) | 🔜 Belum | 2–3 |
+| Otorisasi UI (perbedaan kontrol admin vs user, navigasi utama) | ✅ Selesai | 2 |
+| Manajemen Kategori | ✅ Selesai | 2 |
+| Manajemen Resep (CRUD) | 🔜 Belum | 3 |
 | Manajemen Bahan (ingredients) | 🔜 Belum | 3 |
 | Koleksi Resep | 🔜 Belum | 4 |
 | Manajemen Pengguna (panel admin) | 🔜 Belum | 4 |
