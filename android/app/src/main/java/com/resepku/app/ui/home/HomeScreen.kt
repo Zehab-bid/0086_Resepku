@@ -20,6 +20,7 @@ import com.resepku.app.navigation.Routes
 import com.resepku.app.ui.auth.AuthViewModel
 import com.resepku.app.ui.category.CategoryListScreen
 import com.resepku.app.ui.category.CategoryViewModel
+import com.resepku.app.ui.profile.ProfileScreen
 
 private data class BottomTabItem(
     val route: String,
@@ -120,12 +121,10 @@ fun HomeScreen(
             }
 
             composable(Routes.TAB_PROFIL) {
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text("Halaman Profil segera dimuat...")
-                }
+                ProfileScreen(
+                    viewModel = authViewModel,
+                    onLogout = onLogout
+                )
             }
         }
     }
