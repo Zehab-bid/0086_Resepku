@@ -1,12 +1,15 @@
 package com.resepku.app.data.remote
 
 import com.resepku.app.data.remote.dto.*
+import okhttp3.MultipartBody
 import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
+import retrofit2.http.Multipart
 import retrofit2.http.POST
 import retrofit2.http.PUT
+import retrofit2.http.Part
 import retrofit2.http.Path
 import retrofit2.http.Query
 
@@ -77,4 +80,33 @@ interface ApiService {
 
     @DELETE("recipes/{id}")
     suspend fun deleteRecipe(@Path("id") id: Int): Response<ApiResponse<Any>>
+
+    // ===== Bahan Resep (Ingredients) =====
+    @GET("recipes/{id}/ingredients")
+    suspend fun getIngredients(
+        @Path("id") recipeId: Int,
+        @Query("q") query: String? = null
+    ): Response<ApiResponse<List<IngredientDto>>>
+
+    @POST("recipes/{id}/ingredients")
+    suspend fun createIngredient(
+        @Path("id") recipeId: Int,
+        @Body body: IngredientRequest
+    ): Response<ApiResponse<IngredientDto>>
+
+    @PUT("ingredients/{id}")
+    suspend fun updateIngredient(
+        @Path("id") id: Int,
+        @Body body: IngredientRequest
+    ): Response<ApiResponse<IngredientDto>>
+
+    @DELETE("ingredients/{id}")
+    suspend fun deleteIngredient(@Path("id") id: Int): Response<ApiResponse<Any>>
+
+    // ===== Upload Foto =====
+    @Multipart
+    @POST("upload")
+    suspend fun uploadPhoto(
+        @Part foto: MultipartBody.Part
+    ): Response<ApiResponse<UploadResponseData>>
 }

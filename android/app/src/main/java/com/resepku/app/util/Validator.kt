@@ -104,6 +104,28 @@ object Validator {
         val valid = DIFFICULTY_OPTIONS.any { it.equals(kesulitan.trim(), ignoreCase = true) }
         return if (!valid) "Pilih tingkat kesulitan" else null
     }
+
+    // ===== Validasi Bahan Resep =====
+
+    /** Nama bahan wajib diisi, maksimal 100 karakter */
+    fun validateIngredientNama(nama: String): String? {
+        val trimmed = nama.trim()
+        return when {
+            trimmed.isEmpty()    -> "Nama bahan wajib diisi"
+            trimmed.length > 100 -> "Nama bahan maksimal 100 karakter"
+            else                 -> null
+        }
+    }
+
+    /** Jumlah / satuan opsional, maksimal 30 karakter */
+    fun validateIngredientShortField(value: String, label: String): String? {
+        return if (value.trim().length > 30) "$label maksimal 30 karakter" else null
+    }
+
+    /** Catatan opsional, maksimal 255 karakter */
+    fun validateIngredientCatatan(catatan: String): String? {
+        return if (catatan.trim().length > 255) "Catatan maksimal 255 karakter" else null
+    }
 }
 
 /** Sealed class untuk error registrasi — mudah di-when di ViewModel */

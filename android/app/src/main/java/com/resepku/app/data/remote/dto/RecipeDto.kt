@@ -43,6 +43,8 @@ data class RecipeRequest(
     val durasiMenit: Int,
     val porsi: Int,
     val kesulitan: String,
+    @SerializedName("foto_url")
+    val fotoUrl: String? = null,
     @SerializedName("is_public")
     val isPublic: Boolean
 )
