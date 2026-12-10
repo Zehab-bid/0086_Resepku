@@ -1,18 +1,30 @@
 package com.resepku.app.ui.recipe
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Image
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import coil.compose.AsyncImage
+import com.resepku.app.util.ImageHelper
 import com.resepku.app.util.Validator
+import java.io.File
 
 /**
  * RecipeFormScreen — form untuk menambah dan mengubah resep.
@@ -27,6 +39,7 @@ fun RecipeFormScreen(
     onSuccess: () -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    val context = LocalContext.current
     val isEditMode = recipeId != null
 
     var judul by remember { mutableStateOf("") }
@@ -37,7 +50,17 @@ fun RecipeFormScreen(
     var porsiText by remember { mutableStateOf("") }
     var kesulitan by remember { mutableStateOf(Validator.DIFFICULTY_OPTIONS.first()) }
     var isPublic by remember { mutableStateOf(true) }
+    var existingFotoUrl by remember { mutableStateOf<String?>(null) }
+    var localPhotoFile by remember { mutableStateOf<File?>(null) }
     var hasPopulated by remember { mutableStateOf(false) }
+
+    val photoPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        if (uri != null) {
+            localPhotoFile = ImageHelper.copyUriToInternalFile(context, uri)
+        }
+    }
 
     var categoryExpanded by remember { mutableStateOf(false) }
     var difficultyExpanded by remember { mutableStateOf(false) }
@@ -69,6 +92,7 @@ fun RecipeFormScreen(
                 it.equals(selected.kesulitan, ignoreCase = true)
             } ?: Validator.DIFFICULTY_OPTIONS.first()
             isPublic = selected.isPublic
+            existingFotoUrl = selected.fotoUrl
             hasPopulated = true
         }
     }
@@ -123,6 +147,54 @@ fun RecipeFormScreen(
                     .padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
+                // ===== Foto Resep (Pilih & Pratinjau) =====
+                val previewModel: Any? = localPhotoFile ?: ImageHelper.buildImageUrl(existingFotoUrl)
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(180.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(MaterialTheme.colorScheme.surfaceVariant),
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (previewModel != null) {
+                        AsyncImage(
+                            model = previewModel,
+                            contentDescription = "Pratinjau foto resep",
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    } else {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Icon(
+                                imageVector = Icons.Default.Image,
+                                contentDescription = null,
+                                modifier = Modifier.size(40.dp),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = "Belum ada foto resep",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+
+                OutlinedButton(
+                    onClick = {
+                        photoPickerLauncher.launch(
+                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                        )
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Icon(Icons.Default.Image, contentDescription = null)
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(if (previewModel != null) "Ganti Foto Resep" else "Pilih Foto dari Galeri")
+                }
+
                 // ===== Judul =====
                 OutlinedTextField(
                     value = judul,
