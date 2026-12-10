@@ -46,11 +46,21 @@ fun RecipeDetailScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     var showDeleteDialog by remember { mutableStateOf(false) }
     var ingredientToDelete by remember { mutableStateOf<IngredientDto?>(null) }
+    var showIngredientDialog by remember { mutableStateOf(false) }
+    var ingredientToEdit by remember { mutableStateOf<IngredientDto?>(null) }
 
     LaunchedEffect(recipeId) {
         viewModel.resetDeleteState()
         viewModel.loadRecipeDetail(recipeId)
         ingredientViewModel.loadIngredients(recipeId)
+    }
+
+    LaunchedEffect(ingredientState.isFormSuccess) {
+        if (ingredientState.isFormSuccess) {
+            showIngredientDialog = false
+            ingredientToEdit = null
+            ingredientViewModel.resetFormState()
+        }
     }
 
     LaunchedEffect(uiState.isDeleteSuccess) {
@@ -125,11 +135,38 @@ fun RecipeDetailScreen(
         )
     }
 
+    if (showIngredientDialog) {
+        IngredientFormDialog(
+            initialIngredient = ingredientToEdit,
+            isSaving = ingredientState.isSaving,
+            serverError = ingredientState.formError,
+            onDismiss = {
+                showIngredientDialog = false
+                ingredientToEdit = null
+                ingredientViewModel.resetFormState()
+            },
+            onSave = { nama, jumlah, satuan, catatan ->
+                ingredientViewModel.saveIngredient(
+                    recipeId = recipeId,
+                    ingredientId = ingredientToEdit?.id,
+                    namaBahan = nama,
+                    jumlah = jumlah,
+                    satuan = satuan,
+                    catatan = catatan
+                )
+            }
+        )
+    }
+
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         floatingActionButton = {
             if (isOwner) {
-                FloatingActionButton(onClick = { /* Dialog tambah bahan di langkah berikutnya */ }) {
+                FloatingActionButton(onClick = {
+                    ingredientToEdit = null
+                    ingredientViewModel.resetFormState()
+                    showIngredientDialog = true
+                }) {
                     Icon(Icons.Default.Add, contentDescription = "Tambah Bahan")
                 }
             }
@@ -203,7 +240,11 @@ fun RecipeDetailScreen(
                     ingredientState = ingredientState,
                     onSearchIngredient = { ingredientViewModel.onQueryChange(it) },
                     onRetryIngredients = { ingredientViewModel.loadIngredients(recipeId) },
-                    onEditIngredient = { /* Dialog ubah bahan di langkah berikutnya */ },
+                    onEditIngredient = {
+                        ingredientToEdit = it
+                        ingredientViewModel.resetFormState()
+                        showIngredientDialog = true
+                    },
                     onDeleteIngredient = { ingredientToDelete = it },
                     modifier = Modifier
                         .fillMaxSize()
