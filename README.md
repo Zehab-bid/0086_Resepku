@@ -146,10 +146,10 @@ Berikut adalah linimasa pengembangan proyek ResepKu yang direkonstruksi secara r
 | Otorisasi UI (perbedaan kontrol admin vs user, navigasi utama) | ✅ Selesai | 2 |
 | Manajemen Kategori | ✅ Selesai | 2 |
 | Manajemen Resep (CRUDS) | ✅ Selesai | 3 |
-| Manajemen Bahan (ingredients) | 🔜 Belum | 4 |
+| Manajemen Bahan (ingredients) | ✅ Selesai | 4 |
 | Koleksi Resep | 🔜 Belum | 4 |
 | Manajemen Pengguna (panel admin) | 🔜 Belum | 4 |
-| Upload foto lokal | 🔜 Belum | 5 |
+| Upload foto lokal (Foto Resep) | ✅ Selesai | 4 |
 | UI polish & animasi | 🔜 Belum | 6 |
 | Testing (unit & UI) | 🔜 Belum | 6 |
 
