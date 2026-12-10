@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.io.File
 
 /**
  * State UI untuk eksplorasi, detail, dan form resep.
@@ -138,7 +139,9 @@ class RecipeViewModel(application: Application) : AndroidViewModel(application) 
         durasiText: String,
         porsiText: String,
         kesulitan: String,
-        isPublic: Boolean
+        isPublic: Boolean,
+        localPhotoFile: File? = null,
+        existingFotoUrl: String? = null
     ) {
         val firstError = listOfNotNull(
             Validator.validateRecipeJudul(judul),
@@ -153,19 +156,32 @@ class RecipeViewModel(application: Application) : AndroidViewModel(application) 
             return
         }
 
-        val request = RecipeRequest(
-            judul = judul.trim(),
-            categoryId = categoryId!!,
-            deskripsi = deskripsi.trim().takeIf { it.isNotEmpty() },
-            langkah = langkah.trim().takeIf { it.isNotEmpty() },
-            durasiMenit = durasiText.trim().toInt(),
-            porsi = porsiText.trim().toInt(),
-            kesulitan = kesulitan.trim(),
-            isPublic = isPublic
-        )
-
         viewModelScope.launch {
             _uiState.update { it.copy(isSaving = true, formError = null, isFormSuccess = false) }
+
+            var finalFotoUrl = existingFotoUrl
+            var uploadWarning: String? = null
+
+            if (localPhotoFile != null) {
+                when (val uploadRes = recipeRepository.uploadPhoto(localPhotoFile)) {
+                    is Resource.Success -> finalFotoUrl = uploadRes.data
+                    is Resource.Error   -> uploadWarning = uploadRes.message
+                    is Resource.Loading -> {}
+                }
+            }
+
+            val request = RecipeRequest(
+                judul = judul.trim(),
+                categoryId = categoryId!!,
+                deskripsi = deskripsi.trim().takeIf { it.isNotEmpty() },
+                langkah = langkah.trim().takeIf { it.isNotEmpty() },
+                durasiMenit = durasiText.trim().toInt(),
+                porsi = porsiText.trim().toInt(),
+                kesulitan = kesulitan.trim(),
+                fotoUrl = finalFotoUrl,
+                isPublic = isPublic
+            )
+
             val result = if (id == null) {
                 recipeRepository.createRecipe(request)
             } else {
@@ -174,7 +190,8 @@ class RecipeViewModel(application: Application) : AndroidViewModel(application) 
 
             when (result) {
                 is Resource.Success -> {
-                    val msg = if (id == null) "Resep berhasil ditambahkan" else "Resep berhasil diperbarui"
+                    val baseMsg = if (id == null) "Resep berhasil ditambahkan" else "Resep berhasil diperbarui"
+                    val msg = if (uploadWarning != null) "$baseMsg ($uploadWarning)" else baseMsg
                     _uiState.update {
                         it.copy(
                             isSaving = false,

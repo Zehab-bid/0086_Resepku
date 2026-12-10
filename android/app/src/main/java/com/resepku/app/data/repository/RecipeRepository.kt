@@ -6,6 +6,10 @@ import com.resepku.app.data.remote.dto.RecipeDto
 import com.resepku.app.data.remote.dto.RecipeRequest
 import com.resepku.app.util.ApiErrorParser
 import com.resepku.app.util.Resource
+import okhttp3.MediaType.Companion.toMediaTypeOrNull
+import okhttp3.MultipartBody
+import okhttp3.RequestBody.Companion.asRequestBody
+import java.io.File
 
 /**
  * RecipeRepository — mengelola operasi CRUDS resep ke REST API.
@@ -93,6 +97,29 @@ class RecipeRepository(tokenManager: TokenManager) {
             }
         } catch (e: Exception) {
             Resource.Error("Tidak bisa terhubung ke server: ${e.localizedMessage}")
+        }
+    }
+
+    /** Unggah foto resep ke POST /upload */
+    suspend fun uploadPhoto(file: File): Resource<String> {
+        return try {
+            val mimeType = if (file.name.endsWith(".png", ignoreCase = true)) {
+                "image/png"
+            } else {
+                "image/jpeg"
+            }
+            val requestBody = file.asRequestBody(mimeType.toMediaTypeOrNull())
+            val part = MultipartBody.Part.createFormData("foto", file.name, requestBody)
+            val response = api.uploadPhoto(part)
+            if (response.isSuccessful) {
+                val fotoUrl = response.body()?.data?.fotoUrl
+                if (!fotoUrl.isNullOrBlank()) Resource.Success(fotoUrl)
+                else Resource.Error("URL foto tidak valid dari server")
+            } else {
+                Resource.Error(ApiErrorParser.parse(response, "Gagal mengunggah foto"))
+            }
+        } catch (e: Exception) {
+            Resource.Error("Gagal mengunggah foto: ${e.localizedMessage}")
         }
     }
 }

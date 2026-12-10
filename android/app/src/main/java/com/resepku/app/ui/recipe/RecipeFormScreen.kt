@@ -392,7 +392,9 @@ fun RecipeFormScreen(
                                 durasiText = durasiText,
                                 porsiText = porsiText,
                                 kesulitan = kesulitan,
-                                isPublic = isPublic
+                                isPublic = isPublic,
+                                localPhotoFile = localPhotoFile,
+                                existingFotoUrl = existingFotoUrl
                             )
                         }
                     },
