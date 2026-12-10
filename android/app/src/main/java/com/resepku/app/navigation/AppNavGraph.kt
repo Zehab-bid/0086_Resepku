@@ -19,6 +19,7 @@ import com.resepku.app.ui.auth.RegisterScreen
 import com.resepku.app.ui.category.CategoryFormScreen
 import com.resepku.app.ui.category.CategoryViewModel
 import com.resepku.app.ui.home.HomeScreen
+import com.resepku.app.ui.recipe.IngredientViewModel
 import com.resepku.app.ui.recipe.RecipeDetailScreen
 import com.resepku.app.ui.recipe.RecipeFormScreen
 import com.resepku.app.ui.recipe.RecipeViewModel
@@ -37,6 +38,7 @@ fun AppNavGraph(
     val authViewModel: AuthViewModel = viewModel()
     val categoryViewModel: CategoryViewModel = viewModel()
     val recipeViewModel: RecipeViewModel = viewModel()
+    val ingredientViewModel: IngredientViewModel = viewModel()
 
     val isLoggedIn by authViewModel.isLoggedInState.collectAsState()
     val isAdmin by authViewModel.isAdmin.collectAsState()
@@ -158,6 +160,7 @@ fun AppNavGraph(
                 currentUserId = currentUserId,
                 isAdmin = isAdmin,
                 viewModel = recipeViewModel,
+                ingredientViewModel = ingredientViewModel,
                 onBack = { navController.popBackStack() },
                 onEditRecipe = { id ->
                     navController.navigate(Routes.recipeForm(id))

@@ -5,17 +5,21 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.resepku.app.data.remote.dto.IngredientDto
 import com.resepku.app.data.remote.dto.RecipeDto
 
 /**
@@ -32,17 +36,21 @@ fun RecipeDetailScreen(
     currentUserId: Int?,
     isAdmin: Boolean,
     viewModel: RecipeViewModel,
+    ingredientViewModel: IngredientViewModel,
     onBack: () -> Unit,
     onEditRecipe: (Int) -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    val ingredientState by ingredientViewModel.uiState.collectAsState()
     val recipe = uiState.selectedRecipe
     val snackbarHostState = remember { SnackbarHostState() }
     var showDeleteDialog by remember { mutableStateOf(false) }
+    var ingredientToDelete by remember { mutableStateOf<IngredientDto?>(null) }
 
     LaunchedEffect(recipeId) {
         viewModel.resetDeleteState()
         viewModel.loadRecipeDetail(recipeId)
+        ingredientViewModel.loadIngredients(recipeId)
     }
 
     LaunchedEffect(uiState.isDeleteSuccess) {
@@ -57,6 +65,14 @@ fun RecipeDetailScreen(
         if (!uiState.isDeleteSuccess && !msg.isNullOrBlank()) {
             snackbarHostState.showSnackbar(msg)
             viewModel.clearActionMessage()
+        }
+    }
+
+    LaunchedEffect(ingredientState.actionMessage) {
+        val msg = ingredientState.actionMessage
+        if (!msg.isNullOrBlank()) {
+            snackbarHostState.showSnackbar(msg)
+            ingredientViewModel.clearActionMessage()
         }
     }
 
@@ -86,8 +102,38 @@ fun RecipeDetailScreen(
         )
     }
 
+    ingredientToDelete?.let { target ->
+        AlertDialog(
+            onDismissRequest = { ingredientToDelete = null },
+            title = { Text("Hapus Bahan") },
+            text = { Text("Yakin ingin menghapus bahan \"${target.namaBahan}\"?") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        ingredientViewModel.deleteIngredient(recipeId, target.id)
+                        ingredientToDelete = null
+                    }
+                ) {
+                    Text("Hapus", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { ingredientToDelete = null }) {
+                    Text("Batal")
+                }
+            }
+        )
+    }
+
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
+        floatingActionButton = {
+            if (isOwner) {
+                FloatingActionButton(onClick = { /* Dialog tambah bahan di langkah berikutnya */ }) {
+                    Icon(Icons.Default.Add, contentDescription = "Tambah Bahan")
+                }
+            }
+        },
         topBar = {
             TopAppBar(
                 title = { Text("Detail Resep") },
@@ -153,6 +199,12 @@ fun RecipeDetailScreen(
             recipe != null -> {
                 RecipeDetailContent(
                     recipe = recipe,
+                    isOwner = isOwner,
+                    ingredientState = ingredientState,
+                    onSearchIngredient = { ingredientViewModel.onQueryChange(it) },
+                    onRetryIngredients = { ingredientViewModel.loadIngredients(recipeId) },
+                    onEditIngredient = { /* Dialog ubah bahan di langkah berikutnya */ },
+                    onDeleteIngredient = { ingredientToDelete = it },
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(innerPadding)
@@ -165,12 +217,18 @@ fun RecipeDetailScreen(
 @Composable
 private fun RecipeDetailContent(
     recipe: RecipeDto,
+    isOwner: Boolean,
+    ingredientState: IngredientUiState,
+    onSearchIngredient: (String) -> Unit,
+    onRetryIngredients: () -> Unit,
+    onEditIngredient: (IngredientDto) -> Unit,
+    onDeleteIngredient: (IngredientDto) -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(
         modifier = modifier
             .verticalScroll(rememberScrollState())
-            .padding(20.dp),
+            .padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 84.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         // ===== Judul & Pembuat =====
@@ -234,10 +292,14 @@ private fun RecipeDetailContent(
             body = recipe.deskripsi?.takeIf { it.isNotBlank() } ?: "Tidak ada deskripsi."
         )
 
-        // ===== Bahan (placeholder minggu 4) =====
-        DetailSectionCard(
-            title = "Bahan-bahan",
-            body = "Bahan segera hadir"
+        // ===== Bahan-bahan (CRUDS) =====
+        IngredientsSectionCard(
+            isOwner = isOwner,
+            state = ingredientState,
+            onSearchChange = onSearchIngredient,
+            onRetry = onRetryIngredients,
+            onEdit = onEditIngredient,
+            onDelete = onDeleteIngredient
         )
 
         // ===== Langkah Memasak =====
@@ -245,6 +307,135 @@ private fun RecipeDetailContent(
             title = "Langkah Memasak",
             body = recipe.langkah?.takeIf { it.isNotBlank() } ?: "Belum ada langkah memasak."
         )
+    }
+}
+
+@Composable
+private fun IngredientsSectionCard(
+    isOwner: Boolean,
+    state: IngredientUiState,
+    onSearchChange: (String) -> Unit,
+    onRetry: () -> Unit,
+    onEdit: (IngredientDto) -> Unit,
+    onDelete: (IngredientDto) -> Unit
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Text(
+                text = "Bahan-bahan",
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.primary
+            )
+
+            OutlinedTextField(
+                value = state.query,
+                onValueChange = onSearchChange,
+                placeholder = { Text("Cari bahan...") },
+                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                trailingIcon = {
+                    if (state.query.isNotEmpty()) {
+                        IconButton(onClick = { onSearchChange("") }) {
+                            Icon(Icons.Default.Close, contentDescription = "Hapus pencarian")
+                        }
+                    }
+                },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            when {
+                state.isLoading && state.ingredients.isEmpty() -> {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 16.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularProgressIndicator(modifier = Modifier.size(24.dp))
+                    }
+                }
+
+                state.error != null && state.ingredients.isEmpty() -> {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            text = state.error,
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                        Spacer(modifier = Modifier.height(6.dp))
+                        TextButton(onClick = onRetry) {
+                            Text("Coba Lagi")
+                        }
+                    }
+                }
+
+                state.ingredients.isEmpty() -> {
+                    Text(
+                        text = "Belum ada bahan",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
+                    )
+                }
+
+                else -> {
+                    state.ingredients.forEachIndexed { index, item ->
+                        if (index > 0) HorizontalDivider()
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                val takaran = listOfNotNull(
+                                    item.jumlah?.takeIf { it.isNotBlank() },
+                                    item.satuan?.takeIf { it.isNotBlank() }
+                                ).joinToString(" ")
+
+                                Text(
+                                    text = if (takaran.isNotBlank()) "${item.namaBahan} — $takaran" else item.namaBahan,
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                if (!item.catatan.isNullOrBlank()) {
+                                    Text(
+                                        text = item.catatan,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
+                                    )
+                                }
+                            }
+
+                            if (isOwner) {
+                                IconButton(onClick = { onEdit(item) }) {
+                                    Icon(
+                                        imageVector = Icons.Default.Edit,
+                                        contentDescription = "Ubah ${item.namaBahan}",
+                                        tint = MaterialTheme.colorScheme.primary
+                                    )
+                                }
+                                IconButton(onClick = { onDelete(item) }) {
+                                    Icon(
+                                        imageVector = Icons.Default.Delete,
+                                        contentDescription = "Hapus ${item.namaBahan}",
+                                        tint = MaterialTheme.colorScheme.error
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
