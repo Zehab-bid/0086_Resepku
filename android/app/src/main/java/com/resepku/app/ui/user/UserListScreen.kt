@@ -40,6 +40,33 @@ fun UserListScreen(
         }
     }
 
+    LaunchedEffect(uiState.isFormSuccess) {
+        if (uiState.isFormSuccess) {
+            showFormDialog = false
+            userToEdit = null
+            viewModel.resetFormState()
+        }
+    }
+
+    if (showFormDialog) {
+        UserFormDialog(
+            initialUser = userToEdit,
+            isSaving = uiState.isSaving,
+            serverError = uiState.formError,
+            onDismiss = {
+                showFormDialog = false
+                userToEdit = null
+                viewModel.resetFormState()
+            },
+            onCreate = { nama, email, password, role ->
+                viewModel.createUser(nama, email, password, role)
+            },
+            onUpdate = { nama, role ->
+                userToEdit?.let { viewModel.updateUser(it.id, nama, role) }
+            }
+        )
+    }
+
     userToDelete?.let { target ->
         AlertDialog(
             onDismissRequest = { userToDelete = null },
