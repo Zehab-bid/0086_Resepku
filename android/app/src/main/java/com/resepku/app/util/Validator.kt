@@ -126,6 +126,23 @@ object Validator {
     fun validateIngredientCatatan(catatan: String): String? {
         return if (catatan.trim().length > 255) "Catatan maksimal 255 karakter" else null
     }
+
+    // ===== Validasi Koleksi =====
+
+    /** Nama koleksi wajib diisi, maksimal 100 karakter */
+    fun validateCollectionNama(nama: String): String? {
+        val trimmed = nama.trim()
+        return when {
+            trimmed.isEmpty()    -> "Nama koleksi wajib diisi"
+            trimmed.length > 100 -> "Nama koleksi maksimal 100 karakter"
+            else                 -> null
+        }
+    }
+
+    /** Deskripsi koleksi opsional, maksimal 255 karakter */
+    fun validateCollectionDeskripsi(deskripsi: String): String? {
+        return if (deskripsi.trim().length > 255) "Deskripsi maksimal 255 karakter" else null
+    }
 }
 
 /** Sealed class untuk error registrasi — mudah di-when di ViewModel */

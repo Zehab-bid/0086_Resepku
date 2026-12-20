@@ -109,4 +109,37 @@ interface ApiService {
     suspend fun uploadPhoto(
         @Part foto: MultipartBody.Part
     ): Response<ApiResponse<UploadResponseData>>
+
+    // ===== Koleksi =====
+    @GET("collections")
+    suspend fun getCollections(
+        @Query("q") query: String? = null
+    ): Response<ApiResponse<List<CollectionDto>>>
+
+    @GET("collections/{id}")
+    suspend fun getCollection(@Path("id") id: Int): Response<ApiResponse<CollectionDetailDto>>
+
+    @POST("collections")
+    suspend fun createCollection(@Body body: CollectionRequest): Response<ApiResponse<CollectionDto>>
+
+    @PUT("collections/{id}")
+    suspend fun updateCollection(
+        @Path("id") id: Int,
+        @Body body: CollectionRequest
+    ): Response<ApiResponse<CollectionDto>>
+
+    @DELETE("collections/{id}")
+    suspend fun deleteCollection(@Path("id") id: Int): Response<ApiResponse<Any>>
+
+    @POST("collections/{id}/recipes")
+    suspend fun addRecipeToCollection(
+        @Path("id") collectionId: Int,
+        @Body body: AddRecipeToCollectionRequest
+    ): Response<ApiResponse<Any>>
+
+    @DELETE("collections/{id}/recipes/{recipeId}")
+    suspend fun removeRecipeFromCollection(
+        @Path("id") collectionId: Int,
+        @Path("recipeId") recipeId: Int
+    ): Response<ApiResponse<Any>>
 }
