@@ -2,6 +2,7 @@ package com.resepku.app.ui.home
 
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Person
@@ -18,6 +19,8 @@ import com.resepku.app.navigation.Routes
 import com.resepku.app.ui.auth.AuthViewModel
 import com.resepku.app.ui.category.CategoryListScreen
 import com.resepku.app.ui.category.CategoryViewModel
+import com.resepku.app.ui.collection.CollectionListScreen
+import com.resepku.app.ui.collection.CollectionViewModel
 import com.resepku.app.ui.profile.ProfileScreen
 import com.resepku.app.ui.recipe.RecipeListScreen
 import com.resepku.app.ui.recipe.RecipeViewModel
@@ -30,6 +33,7 @@ private data class BottomTabItem(
 
 private val bottomTabs = listOf(
     BottomTabItem(Routes.TAB_BERANDA, "Beranda", Icons.Default.Home),
+    BottomTabItem(Routes.TAB_KOLEKSI, "Koleksi", Icons.Default.Bookmark),
     BottomTabItem(Routes.TAB_KATEGORI, "Kategori", Icons.Default.Category),
     BottomTabItem(Routes.TAB_PROFIL, "Profil", Icons.Default.Person)
 )
@@ -44,10 +48,12 @@ fun HomeScreen(
     authViewModel: AuthViewModel,
     categoryViewModel: CategoryViewModel,
     recipeViewModel: RecipeViewModel,
+    collectionViewModel: CollectionViewModel,
     onAddCategory: () -> Unit,
     onEditCategory: (Int) -> Unit,
     onRecipeClick: (Int) -> Unit,
     onAddRecipe: () -> Unit,
+    onCollectionClick: (Int) -> Unit,
     onLogout: () -> Unit
 ) {
     val tabNavController = rememberNavController()
@@ -62,9 +68,11 @@ fun HomeScreen(
         authViewModel.syncProfileIfNeeded()
         categoryViewModel.loadCategories()
         recipeViewModel.loadInitial()
+        collectionViewModel.loadCollections()
     }
 
     val topBarTitle = when (currentRoute) {
+        Routes.TAB_KOLEKSI  -> "Koleksi Saya"
         Routes.TAB_KATEGORI -> "Kategori"
         Routes.TAB_PROFIL   -> "Profil"
         else                -> "ResepKu"
@@ -116,6 +124,13 @@ fun HomeScreen(
                     viewModel = recipeViewModel,
                     onRecipeClick = onRecipeClick,
                     onAddRecipe = onAddRecipe
+                )
+            }
+
+            composable(Routes.TAB_KOLEKSI) {
+                CollectionListScreen(
+                    viewModel = collectionViewModel,
+                    onCollectionClick = onCollectionClick
                 )
             }
 

@@ -10,6 +10,7 @@ object Routes {
 
     // Tab di dalam Scaffold + NavigationBar
     const val TAB_BERANDA  = "tab_beranda"
+    const val TAB_KOLEKSI  = "tab_koleksi"
     const val TAB_KATEGORI = "tab_kategori"
     const val TAB_PROFIL   = "tab_profil"
 
@@ -31,4 +32,9 @@ object Routes {
     fun recipeForm(id: Int? = null): String {
         return if (id != null) "$RECIPE_FORM_BASE?id=$id" else RECIPE_FORM_BASE
     }
+
+    // Detail Koleksi
+    const val COLLECTION_DETAIL_PATTERN = "collection_detail/{id}"
+
+    fun collectionDetail(id: Int): String = "collection_detail/$id"
 }

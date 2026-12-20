@@ -18,6 +18,7 @@ import com.resepku.app.ui.auth.LoginScreen
 import com.resepku.app.ui.auth.RegisterScreen
 import com.resepku.app.ui.category.CategoryFormScreen
 import com.resepku.app.ui.category.CategoryViewModel
+import com.resepku.app.ui.collection.CollectionViewModel
 import com.resepku.app.ui.home.HomeScreen
 import com.resepku.app.ui.recipe.IngredientViewModel
 import com.resepku.app.ui.recipe.RecipeDetailScreen
@@ -39,6 +40,7 @@ fun AppNavGraph(
     val categoryViewModel: CategoryViewModel = viewModel()
     val recipeViewModel: RecipeViewModel = viewModel()
     val ingredientViewModel: IngredientViewModel = viewModel()
+    val collectionViewModel: CollectionViewModel = viewModel()
 
     val isLoggedIn by authViewModel.isLoggedInState.collectAsState()
     val isAdmin by authViewModel.isAdmin.collectAsState()
@@ -106,6 +108,7 @@ fun AppNavGraph(
                 authViewModel = authViewModel,
                 categoryViewModel = categoryViewModel,
                 recipeViewModel = recipeViewModel,
+                collectionViewModel = collectionViewModel,
                 onAddCategory = {
                     navController.navigate(Routes.categoryForm())
                 },
@@ -117,6 +120,9 @@ fun AppNavGraph(
                 },
                 onAddRecipe = {
                     navController.navigate(Routes.recipeForm())
+                },
+                onCollectionClick = { collectionId ->
+                    navController.navigate(Routes.collectionDetail(collectionId))
                 },
                 onLogout = {
                     navController.navigate(Routes.LOGIN) {
