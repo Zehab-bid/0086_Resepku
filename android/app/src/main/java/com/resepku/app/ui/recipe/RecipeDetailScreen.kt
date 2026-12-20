@@ -12,6 +12,7 @@ import com.resepku.app.util.ImageHelper
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.BookmarkAdd
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
@@ -27,6 +28,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.resepku.app.data.remote.dto.IngredientDto
 import com.resepku.app.data.remote.dto.RecipeDto
+import com.resepku.app.ui.collection.CollectionFormDialog
+import com.resepku.app.ui.collection.CollectionUiState
+import com.resepku.app.ui.collection.CollectionViewModel
+import kotlinx.coroutines.launch
 
 /**
  * RecipeDetailScreen — halaman detail informasi resep.
@@ -43,22 +48,35 @@ fun RecipeDetailScreen(
     isAdmin: Boolean,
     viewModel: RecipeViewModel,
     ingredientViewModel: IngredientViewModel,
+    collectionViewModel: CollectionViewModel,
     onBack: () -> Unit,
     onEditRecipe: (Int) -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val ingredientState by ingredientViewModel.uiState.collectAsState()
+    val collectionState by collectionViewModel.uiState.collectAsState()
     val recipe = uiState.selectedRecipe
     val snackbarHostState = remember { SnackbarHostState() }
+    val coroutineScope = rememberCoroutineScope()
     var showDeleteDialog by remember { mutableStateOf(false) }
     var ingredientToDelete by remember { mutableStateOf<IngredientDto?>(null) }
     var showIngredientDialog by remember { mutableStateOf(false) }
     var ingredientToEdit by remember { mutableStateOf<IngredientDto?>(null) }
+    var showSaveToCollectionDialog by remember { mutableStateOf(false) }
+    var showNewCollectionDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(recipeId) {
         viewModel.resetDeleteState()
         viewModel.loadRecipeDetail(recipeId)
         ingredientViewModel.loadIngredients(recipeId)
+        collectionViewModel.loadCollections()
+    }
+
+    LaunchedEffect(collectionState.isFormSuccess) {
+        if (collectionState.isFormSuccess && showNewCollectionDialog) {
+            showNewCollectionDialog = false
+            collectionViewModel.resetFormState()
+        }
     }
 
     LaunchedEffect(ingredientState.isFormSuccess) {
@@ -164,6 +182,38 @@ fun RecipeDetailScreen(
         )
     }
 
+    if (showNewCollectionDialog) {
+        CollectionFormDialog(
+            initialCollection = null,
+            isSaving = collectionState.isSaving,
+            serverError = collectionState.formError,
+            onDismiss = {
+                showNewCollectionDialog = false
+                collectionViewModel.resetFormState()
+            },
+            onSave = { nama, deskripsi ->
+                collectionViewModel.saveCollection(null, nama, deskripsi)
+            }
+        )
+    }
+
+    if (showSaveToCollectionDialog) {
+        SaveToCollectionDialog(
+            collectionState = collectionState,
+            onDismiss = { showSaveToCollectionDialog = false },
+            onSelectCollection = { collectionId ->
+                showSaveToCollectionDialog = false
+                collectionViewModel.addRecipeToCollection(collectionId, recipeId) { msg ->
+                    coroutineScope.launch { snackbarHostState.showSnackbar(msg) }
+                }
+            },
+            onCreateNewCollection = {
+                collectionViewModel.resetFormState()
+                showNewCollectionDialog = true
+            }
+        )
+    }
+
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         floatingActionButton = {
@@ -252,6 +302,10 @@ fun RecipeDetailScreen(
                         showIngredientDialog = true
                     },
                     onDeleteIngredient = { ingredientToDelete = it },
+                    onSaveToCollection = {
+                        collectionViewModel.loadCollections()
+                        showSaveToCollectionDialog = true
+                    },
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(innerPadding)
@@ -270,6 +324,7 @@ private fun RecipeDetailContent(
     onRetryIngredients: () -> Unit,
     onEditIngredient: (IngredientDto) -> Unit,
     onDeleteIngredient: (IngredientDto) -> Unit,
+    onSaveToCollection: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -366,6 +421,15 @@ private fun RecipeDetailContent(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.secondary
             )
+        }
+
+        OutlinedButton(
+            onClick = onSaveToCollection,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Icon(Icons.Default.BookmarkAdd, contentDescription = null)
+            Spacer(modifier = Modifier.width(8.dp))
+            Text("Simpan ke Koleksi")
         }
 
         // ===== Deskripsi =====
@@ -541,4 +605,66 @@ private fun DetailSectionCard(title: String, body: String) {
             )
         }
     }
+}
+
+@Composable
+private fun SaveToCollectionDialog(
+    collectionState: CollectionUiState,
+    onDismiss: () -> Unit,
+    onSelectCollection: (Int) -> Unit,
+    onCreateNewCollection: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Simpan ke Koleksi") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                when {
+                    collectionState.isLoading && collectionState.collections.isEmpty() -> {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(16.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            CircularProgressIndicator(modifier = Modifier.size(24.dp))
+                        }
+                    }
+
+                    collectionState.collections.isEmpty() -> {
+                        Text(
+                            text = "Anda belum memiliki koleksi.",
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
+
+                    else -> {
+                        collectionState.collections.forEach { col ->
+                            OutlinedButton(
+                                onClick = { onSelectCollection(col.id) },
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text("${col.nama} (${col.recipeCount})")
+                            }
+                        }
+                    }
+                }
+
+                TextButton(
+                    onClick = onCreateNewCollection,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Icon(Icons.Default.Add, contentDescription = null)
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("Buat Koleksi Baru")
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Tutup")
+            }
+        }
+    )
 }

@@ -168,6 +168,7 @@ fun AppNavGraph(
                 isAdmin = isAdmin,
                 viewModel = recipeViewModel,
                 ingredientViewModel = ingredientViewModel,
+                collectionViewModel = collectionViewModel,
                 onBack = { navController.popBackStack() },
                 onEditRecipe = { id ->
                     navController.navigate(Routes.recipeForm(id))
