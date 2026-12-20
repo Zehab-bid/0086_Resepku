@@ -12,6 +12,7 @@ object Routes {
     const val TAB_BERANDA  = "tab_beranda"
     const val TAB_KOLEKSI  = "tab_koleksi"
     const val TAB_KATEGORI = "tab_kategori"
+    const val TAB_PENGGUNA = "tab_pengguna"
     const val TAB_PROFIL   = "tab_profil"
 
     // Form kategori (tambah & ubah)
