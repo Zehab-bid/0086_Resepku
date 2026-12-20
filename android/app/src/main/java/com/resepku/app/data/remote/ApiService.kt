@@ -142,4 +142,25 @@ interface ApiService {
         @Path("id") collectionId: Int,
         @Path("recipeId") recipeId: Int
     ): Response<ApiResponse<Any>>
+
+    // ===== Manajemen Pengguna (Khusus Admin) =====
+    @GET("users")
+    suspend fun getUsers(
+        @Query("q") query: String? = null
+    ): Response<ApiResponse<List<AdminUserDto>>>
+
+    @GET("users/{id}")
+    suspend fun getUser(@Path("id") id: Int): Response<ApiResponse<AdminUserDto>>
+
+    @POST("users")
+    suspend fun createUser(@Body body: AdminCreateUserRequest): Response<ApiResponse<AdminUserDto>>
+
+    @PUT("users/{id}")
+    suspend fun updateUser(
+        @Path("id") id: Int,
+        @Body body: AdminUpdateUserRequest
+    ): Response<ApiResponse<AdminUserDto>>
+
+    @DELETE("users/{id}")
+    suspend fun deleteUser(@Path("id") id: Int): Response<ApiResponse<Any>>
 }

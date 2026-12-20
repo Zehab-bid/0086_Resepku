@@ -143,6 +143,15 @@ object Validator {
     fun validateCollectionDeskripsi(deskripsi: String): String? {
         return if (deskripsi.trim().length > 255) "Deskripsi maksimal 255 karakter" else null
     }
+
+    // ===== Validasi Manajemen Pengguna (Admin) =====
+
+    val USER_ROLE_OPTIONS = listOf("user", "admin")
+
+    fun validateUserRole(role: String): String? {
+        val valid = USER_ROLE_OPTIONS.any { it.equals(role.trim(), ignoreCase = true) }
+        return if (!valid) "Pilih peran user atau admin" else null
+    }
 }
 
 /** Sealed class untuk error registrasi — mudah di-when di ViewModel */
