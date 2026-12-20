@@ -41,6 +41,30 @@ fun CollectionListScreen(
         }
     }
 
+    LaunchedEffect(uiState.isFormSuccess) {
+        if (uiState.isFormSuccess) {
+            showFormDialog = false
+            collectionToEdit = null
+            viewModel.resetFormState()
+        }
+    }
+
+    if (showFormDialog) {
+        CollectionFormDialog(
+            initialCollection = collectionToEdit,
+            isSaving = uiState.isSaving,
+            serverError = uiState.formError,
+            onDismiss = {
+                showFormDialog = false
+                collectionToEdit = null
+                viewModel.resetFormState()
+            },
+            onSave = { nama, deskripsi ->
+                viewModel.saveCollection(collectionToEdit?.id, nama, deskripsi)
+            }
+        )
+    }
+
     collectionToDelete?.let { target ->
         AlertDialog(
             onDismissRequest = { collectionToDelete = null },
