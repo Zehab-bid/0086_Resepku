@@ -18,6 +18,7 @@ import com.resepku.app.ui.auth.LoginScreen
 import com.resepku.app.ui.auth.RegisterScreen
 import com.resepku.app.ui.category.CategoryFormScreen
 import com.resepku.app.ui.category.CategoryViewModel
+import com.resepku.app.ui.collection.CollectionDetailScreen
 import com.resepku.app.ui.collection.CollectionViewModel
 import com.resepku.app.ui.home.HomeScreen
 import com.resepku.app.ui.recipe.IngredientViewModel
@@ -192,6 +193,24 @@ fun AppNavGraph(
                 viewModel = recipeViewModel,
                 onBack = { navController.popBackStack() },
                 onSuccess = { navController.popBackStack() }
+            )
+        }
+
+        // ===== Detail Koleksi =====
+        composable(
+            route = Routes.COLLECTION_DETAIL_PATTERN,
+            arguments = listOf(
+                navArgument("id") { type = NavType.IntType }
+            )
+        ) { entry ->
+            val collectionId = entry.arguments?.getInt("id") ?: 0
+            CollectionDetailScreen(
+                collectionId = collectionId,
+                viewModel = collectionViewModel,
+                onBack = { navController.popBackStack() },
+                onRecipeClick = { recipeId ->
+                    navController.navigate(Routes.recipeDetail(recipeId))
+                }
             )
         }
     }
